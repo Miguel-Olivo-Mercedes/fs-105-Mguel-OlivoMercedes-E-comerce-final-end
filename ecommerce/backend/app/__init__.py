@@ -13,11 +13,11 @@ def create_app():
         r"/api/*": {
             "origins": app.config.get("FRONTEND_URL"),
             "allow_headers": ["Content-Type", "Authorization"],
-            "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+            "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         }
     })
 
-    # Importar modelos para que Alembic los detecte
+    # Importar modelos para Alembic
     from . import models  # noqa: F401
 
     # Blueprints
@@ -25,6 +25,14 @@ def create_app():
     from .products.routes import bp as products_bp
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(products_bp, url_prefix="/api/products")
+
+    @app.get("/")
+    def home():
+        return {
+            "service": "ecommerce-api",
+            "ok": True,
+            "try": ["/api", "/api/auth/health", "/api/products"]
+        }
 
     @app.get("/api")
     def root():
