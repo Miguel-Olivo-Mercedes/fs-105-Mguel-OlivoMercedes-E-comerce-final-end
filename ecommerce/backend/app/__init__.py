@@ -17,13 +17,11 @@ def create_app():
         }
     })
 
-    # Importar modelos para Alembic
     from . import models  # noqa: F401
-
-    # Blueprints
     from .auth.routes import bp as auth_bp
     from .products.routes import bp as products_bp
     from .users.routes import bp as users_bp
+
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(products_bp, url_prefix="/api/products")
     app.register_blueprint(users_bp, url_prefix="/api/users")
