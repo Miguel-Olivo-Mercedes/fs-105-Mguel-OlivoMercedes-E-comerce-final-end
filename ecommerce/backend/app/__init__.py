@@ -23,16 +23,15 @@ def create_app():
     # Blueprints
     from .auth.routes import bp as auth_bp
     from .products.routes import bp as products_bp
+    from .users.routes import bp as users_bp
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(products_bp, url_prefix="/api/products")
+    app.register_blueprint(users_bp, url_prefix="/api/users")
 
     @app.get("/")
     def home():
-        return {
-            "service": "ecommerce-api",
-            "ok": True,
-            "try": ["/api", "/api/auth/health", "/api/products"]
-        }
+        return {"service": "ecommerce-api", "ok": True,
+                "try": ["/api", "/api/auth/health", "/api/products", "/api/users/me"]}
 
     @app.get("/api")
     def root():

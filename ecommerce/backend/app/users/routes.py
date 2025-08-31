@@ -19,14 +19,14 @@ def update_me():
     u = User.query.get_or_404(uid)
     data = request.get_json() or {}
 
-    # actualizar nombre (opcional)
+    # nombre (opcional)
     if "name" in data:
         name = (data["name"] or "").strip()
         if not name:
             return jsonify({"error": "name no puede estar vacío"}), 400
         u.name = name
 
-    # cambiar email (opcional, único)
+    # email (opcional y único)
     if "email" in data:
         email = (data["email"] or "").strip().lower()
         if "@" not in email:
@@ -36,9 +36,8 @@ def update_me():
             return jsonify({"error": "email ya en uso"}), 409
         u.email = email
 
-    # cambiar password (opcional, requiere password_old)
+    # cambio de contraseña (opcional: requiere password_old)
     if "password_new" in data:
-        from ..models import User as U  # para helpers
         old = data.get("password_old") or ""
         new = data.get("password_new") or ""
         if len(new) < 8:
