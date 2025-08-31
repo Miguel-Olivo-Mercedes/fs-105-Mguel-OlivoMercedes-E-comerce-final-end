@@ -13,7 +13,7 @@ def _get_or_create_cart(user_id: int):
         db.session.commit()
     return cart
 
-def _serialize_cart(cart: Cart):
+def _serialize_cart(cart):
     items = []
     total = 0.0
     for it in cart.items:
@@ -46,13 +46,10 @@ def add_item():
     qty = int(data.get("qty") or 1)
     if not product_id or qty < 1:
         return jsonify({"error": "product_id y qty>=1 requeridos"}), 400
-
     product = Product.query.get(product_id)
     if not product:
         return jsonify({"error": "Producto no encontrado"}), 404
-
     cart = _get_or_create_cart(uid)
-    # Si ya existe el item, sumamos
     existing = next((i for i in cart.items if i.product_id == product_id), None)
     if existing:
         existing.qty += qty

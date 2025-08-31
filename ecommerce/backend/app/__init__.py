@@ -17,19 +17,22 @@ def create_app():
         }
     })
 
-    from . import models  # noqa: F401
+    from . import models  # importante para Alembic
+
     from .auth.routes import bp as auth_bp
     from .products.routes import bp as products_bp
     from .users.routes import bp as users_bp
+    from .cart.routes import bp as cart_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(products_bp, url_prefix="/api/products")
     app.register_blueprint(users_bp, url_prefix="/api/users")
+    app.register_blueprint(cart_bp, url_prefix="/api/cart")
 
     @app.get("/")
     def home():
         return {"service": "ecommerce-api", "ok": True,
-                "try": ["/api", "/api/auth/health", "/api/products", "/api/users/me"]}
+                "try": ["/api", "/api/auth/health", "/api/products", "/api/users/me", "/api/cart"]}
 
     @app.get("/api")
     def root():
