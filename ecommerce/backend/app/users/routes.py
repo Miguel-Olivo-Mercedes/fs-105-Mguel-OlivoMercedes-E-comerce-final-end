@@ -8,14 +8,14 @@ bp = Blueprint("users", __name__)
 @bp.get("/me")
 @jwt_required()
 def get_me():
-    uid = get_jwt_identity()
+    uid = int(get_jwt_identity())
     u = User.query.get_or_404(uid)
     return jsonify({"id": u.id, "email": u.email, "name": u.name})
 
 @bp.put("/me")
 @jwt_required()
 def update_me():
-    uid = get_jwt_identity()
+    uid = int(get_jwt_identity())
     u = User.query.get_or_404(uid)
     data = request.get_json() or {}
 
@@ -49,7 +49,7 @@ def update_me():
 @bp.delete("/me")
 @jwt_required()
 def delete_me():
-    uid = get_jwt_identity()
+    uid = int(get_jwt_identity())
     u = User.query.get_or_404(uid)
     db.session.delete(u)
     db.session.commit()

@@ -40,7 +40,8 @@ def login():
     if not u or not u.check_password(password):
         return jsonify({"error": "Credenciales inválidas"}), 401
 
-    token = create_access_token(identity=u.id)
+    # ⚠️ identidad como string para que PyJWT ponga "sub" como string
+    token = create_access_token(identity=str(u.id))
     return jsonify({
         "access_token": token,
         "user": {"id": u.id, "email": u.email, "name": u.name}
@@ -49,6 +50,6 @@ def login():
 @bp.get("/me")
 @jwt_required()
 def me():
-    uid = get_jwt_identity()
+    uid = int(get_jwt_identity())
     u = User.query.get_or_404(uid)
     return jsonify({"id": u.id, "email": u.email, "name": u.name})
