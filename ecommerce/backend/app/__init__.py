@@ -1,0 +1,27 @@
+from flask import Flask
+from .config import Config
+from .extensions import db, migrate, jwt, cors
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
+    cors.init_app(app, resources={r"/api/*": {"origins": app.config.get("FRONTEND_URL")}})
+
+    # Importar modelos para que Alembic los detecte
+    from . import models  # noqa: F401
+
+    # Blueprints
+    from .auth.routes import bp as auth_bp
+    from .products.routes import bp as products_bp
+    app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(products_bp, url_prefix="/api/products")
+
+    @app.get("/api")
+    def root():
+        return {"ok": True}
+
+    return app
