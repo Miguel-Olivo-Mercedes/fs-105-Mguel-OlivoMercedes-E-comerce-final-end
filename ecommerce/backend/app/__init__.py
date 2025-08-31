@@ -22,11 +22,13 @@ def create_app():
     from .auth.routes import bp as auth_bp
     from .products.routes import bp as products_bp
     from .users.routes import bp as users_bp
+    from .checkout.routes import bp as checkout_bp
     from .cart.routes import bp as cart_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(products_bp, url_prefix="/api/products")
     app.register_blueprint(users_bp, url_prefix="/api/users")
+    app.register_blueprint(checkout_bp, url_prefix="/api/checkout")
     app.register_blueprint(cart_bp, url_prefix="/api/cart")
 
     @app.get("/")
