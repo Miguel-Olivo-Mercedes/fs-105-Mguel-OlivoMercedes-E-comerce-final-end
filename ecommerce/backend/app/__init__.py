@@ -9,7 +9,13 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
-    cors.init_app(app, resources={r"/api/*": {"origins": app.config.get("FRONTEND_URL")}})
+    cors.init_app(app, resources={
+        r"/api/*": {
+            "origins": app.config.get("FRONTEND_URL"),
+            "allow_headers": ["Content-Type", "Authorization"],
+            "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+        }
+    })
 
     # Importar modelos para que Alembic los detecte
     from . import models  # noqa: F401
