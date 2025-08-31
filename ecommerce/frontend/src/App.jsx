@@ -4,13 +4,14 @@ import api from "./api/axios";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import { useAuthState } from "./hooks/useAuth";
+import NotFound from "./pages/NotFound";
 
 function Home() {
   const [status, setStatus] = useState("");
   const [products, setProducts] = useState([]);
   useEffect(() => {
-    api.get("/api/auth/health").then(r => setStatus(r.data.status)).catch(() => setStatus("error"));
-    api.get("/api/products").then(r => setProducts(r.data)).catch(() => setProducts([]));
+    api.get("/auth/health").then(r => setStatus(r.data.status)).catch(() => setStatus("error"));
+    api.get("/products").then(r => setProducts(r.data)).catch(() => setProducts([]));
   }, []);
   return (
     <div style={{ padding: 24 }}>
@@ -51,6 +52,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
