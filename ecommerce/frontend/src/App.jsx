@@ -15,7 +15,7 @@ import { useAuthState } from "./hooks/useAuth";
 import { imageForProduct } from "./assets/productImages";
 
 // Palabras clave para elegir destacados si existen
-const FEATURED_KEYS = ["coco", "lavanda", "avena", "menta"];
+const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
 
 function pickFeatured(all = [], n = 4) {
   const norm = (s="") => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
