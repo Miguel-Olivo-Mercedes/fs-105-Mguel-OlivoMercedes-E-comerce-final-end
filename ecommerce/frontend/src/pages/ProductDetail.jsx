@@ -1,76 +1,86 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { getProduct } from "../services/products";
-import { getCart, addItem } from "../services/cart";
+import { addItem } from "../services/cart";
 import { imageForProduct } from "../assets/productImages";
-import { metaForProduct } from "../assets/productMeta";
 
 export default function ProductDetail() {
   const { id } = useParams();
-  const [prod, setProd] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [p, setP] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState("");
-  const [inCart, setInCart] = useState(false);
-
-  useEffect(() => {
-    (async ()=>{
-      try {
-        const p = await getProduct(id);
-        setProd(p);
-      } catch (e) {
-        setMsg("No se pudo cargar el producto");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [id]);
 
   useEffect(() => {
     (async () => {
-      if (!prod) return;
-      try {
-        const cart = await getCart();
-        const exists = (cart.items || []).some(it => it.product_id === prod.id);
-        setInCart(exists);
-      } catch {}
+      const data = await getProduct(id);
+      setP(data);
     })();
-  }, [prod]);
+  }, [id]);
 
-  async function addToCart() {
+  async function handleAdd() {
     try {
-      await addItem(prod.id, 1);
-      setMsg("Producto agregado al carrito");
-      setInCart(true);
+      setAdding(true);
+      await addItem(p.id, 1);
+      setMsg("Añadido al carrito ✓");
     } catch {
-      setMsg("Debes iniciar sesión para agregar al carrito");
+      setMsg("No se pudo añadir. ¿Iniciaste sesión?");
+    } finally {
+      setAdding(false);
+      setTimeout(() => setMsg(""), 1500);
     }
   }
 
-  if (loading) return <div style={{padding:24}}>Cargando…</div>;
-  if (!prod) return <div style={{padding:24}}>{msg || "Producto no encontrado"}</div>;
+  if (!p) return <div style={{ padding: 24 }}>Cargando…</div>;
 
-  const meta = metaForProduct(prod);
+  const src = imageForProduct(p.title);
 
   return (
-    <div style={{ padding: 24 }}>
-      <p><Link to="/">← Volver</Link></p>
-      <img
-        src={imageForProduct(prod)}
-        alt={`Senda Sud - ${prod.title}`}
-        style={{ width:"100%", maxWidth:560, height:320, objectFit:"cover", borderRadius:12, border:"1px solid #eee" }}
-      />
-      <h2 style={{ marginTop:12 }}>{prod.title}</h2>
-      <p style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>Precio: ${prod.price}</p>
-      <div style={{ marginTop: 12, lineHeight: 1.5 }}>
-        <p style={{ margin: "0 0 8px" }}>{meta.description}</p>
-        <p style={{ margin: 0 }}><strong>Uso:</strong> {meta.usage}</p>
+    <div style={{ padding: 24, maxWidth: 980, margin: "0 auto" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+        <div style={{ background: "#fff", borderRadius: 12, padding: 12, textAlign: "center" }}>
+          <img
+            src={src}
+            alt={p.title}
+            style={{ width: "100%", maxWidth: 420, height: 420, objectFit: "cover", borderRadius: 12 }}
+          />
+        </div>
+        <div style={{ background: "#fff", borderRadius: 12, padding: 20 }}>
+          <h2 style={{ marginTop: 0 }}>{p.title}</h2>
+          <div style={{ fontSize: 20, fontWeight: 600, margin: "8px 0 16px" }}>${p.price.toFixed(2)}</div>
+
+          {p.description && (
+            <>
+              <h4 style={{ margin: "12px 0 6px" }}>Descripción</h4>
+              <p style={{ margin: 0, lineHeight: 1.5 }}>{p.description}</p>
+            </>
+          )}
+
+          {p.usage && (
+            <>
+              <h4 style={{ margin: "12px 0 6px" }}>Uso</h4>
+              <p style={{ margin: 0, lineHeight: 1.5 }}>{p.usage}</p>
+            </>
+          )}
+
+          <button
+            onClick={handleAdd}
+            disabled={adding}
+            style={{
+              marginTop: 16,
+              width: "100%",
+              padding: "12px 16px",
+              background: "#111",
+              color: "#fff",
+              border: "none",
+              borderRadius: 8,
+              cursor: "pointer",
+            }}
+          >
+            {adding ? "Añadiendo…" : "Añadir al carrito"}
+          </button>
+          {msg && <div style={{ marginTop: 8, color: "#2a7" }}>{msg}</div>}
+        </div>
       </div>
-      <div style={{ marginTop: 12 }}>
-        <button onClick={addToCart} disabled={inCart}>
-          {inCart ? "Ya en el carrito" : "Agregar al carrito"}
-        </button>
-      </div>
-      {msg && <p style={{ color: "seagreen" }}>{msg}</p>}
     </div>
   );
 }
