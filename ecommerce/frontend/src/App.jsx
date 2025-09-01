@@ -15,15 +15,11 @@ import { imageForProduct } from "./assets/productImages";
 
 // destacados: coco, cítrico, carbón, menta
 const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
-
-// estilo contenedor centrado para páginas
 const CONTAINER = { maxWidth: 1120, margin: "0 auto", padding: 24 };
 
 function pickFeatured(all = [], n = 4) {
   const norm = (s="") => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-  const chosen = [];
-  const used = new Set();
-
+  const chosen = [], used = new Set();
   for (const key of FEATURED_KEYS) {
     const prod = all.find(p => !used.has(p.id) && norm(p.title).includes(key));
     if (prod) { chosen.push(prod); used.add(prod.id); if (chosen.length >= n) break; }
@@ -37,17 +33,9 @@ function pickFeatured(all = [], n = 4) {
 
 function Home() {
   const [featured, setFeatured] = useState([]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const data = await listProducts();
-        setFeatured(pickFeatured(data, 4));
-      } catch {
-        // silencioso
-      }
-    })();
-  }, []);
+  useEffect(() => { (async () => {
+    try { setFeatured(pickFeatured(await listProducts(), 4)); } catch {}
+  })(); }, []);
 
   return (
     <div style={CONTAINER}>
@@ -56,15 +44,21 @@ function Home() {
         <Link to="/catalog" style={{marginLeft:"auto"}}>Ver catálogo completo →</Link>
       </div>
 
-      {/* SOLO imagen + título; tarjeta completa clicable */}
+      {/* Fila horizontal centrada; scroll-x en móviles */}
       <div style={{
-        display:"grid",
-        gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",
+        display:"flex",
         gap:20,
-        marginTop:12
+        justifyContent:"center",
+        flexWrap:"nowrap",
+        overflowX:"auto",
+        paddingBottom: 8
       }}>
         {featured.map((p) => (
-          <Link key={p.id} to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit" }}>
+          <Link
+            key={p.id}
+            to={`/products/${p.id}`}
+            style={{ textDecoration:"none", color:"inherit", display:"block", width:260, flex:"0 0 260px" }}
+          >
             <div style={{
               border: "1px solid #eee",
               borderRadius: 14,
@@ -102,7 +96,6 @@ export default function App() {
           }}>
             SENDA SUDS
           </Link>
-
           {/* Navegación a la derecha */}
           <nav style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:16 }}>
             <Link to="/catalog">Catálogo</Link>
