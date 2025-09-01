@@ -1,81 +1,90 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import api from "./api/axios";
-import Register from "./pages/Register";
+import { BrowserRouter, Routes, Route, Link, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
-import { useAuthState } from "./hooks/useAuth";
+import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
 import AdminProducts from "./pages/AdminProducts";
 import Profile from "./pages/Profile";
 import Cart from "./pages/Cart";
 import Success from "./pages/Success";
+import ProductDetail from "./pages/ProductDetail";
+import { listProducts } from "./services/products";
 import { addItem } from "./services/cart";
+import { useAuthState } from "./hooks/useAuth";
 
 function Home() {
-  const [status, setStatus] = useState("");
-  const [products, setProducts] = useState([]);
   const { user } = useAuthState();
+  const nav = useNavigate();
+  const [products, setProducts] = useState([]);
+  const [msg, setMsg] = useState("");
+
   useEffect(() => {
-    api.get("/auth/health").then(r => setStatus(r.data.status)).catch(() => setStatus("error"));
-    api.get("/products").then(r => setProducts(r.data)).catch(() => setProducts([]));
+    (async () => {
+      try {
+        const data = await listProducts();
+        setProducts(data);
+      } catch (e) {
+        setMsg("No se pudo cargar el catálogo");
+      }
+    })();
   }, []);
+
+  async function add(product_id) {
+    try {
+      await addItem(product_id, 1);
+      setMsg("Producto agregado al carrito");
+    } catch (e) {
+      setMsg("Inicia sesión para agregar al carrito");
+      nav("/login");
+    }
+  }
+
   return (
     <div style={{ padding: 24 }}>
-      <h1>E-commerce (dev)</h1>
-      <p>Backend health: <b>{status || "..."}</b></p>
-      <h2>Productos</h2>
-      {products.length === 0 ? <p>No hay productos aún.</p> : (
-        <ul>
-          {products.map(p => (
-            <li key={p.id} style={{ marginBottom: 8 }}>
-              {p.title} – {p.price} €
-              {" "}
-              {user && <button onClick={async () => {
-                try { await addItem(p.id, 1); alert("Añadido al carrito"); }
-                catch { alert("Error al añadir al carrito"); }
-              }}>Añadir</button>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <h2>Catálogo</h2>
+      {msg && <p style={{ color: "seagreen" }}>{msg}</p>}
+      {products.map((p) => (
+        <div key={p.id} style={{ border: "1px solid #ddd", padding: 12, marginBottom: 8 }}>
+          <h3><Link to={`/products/${p.id}`}>{p.title}</Link></h3>
+          <p>${p.price}</p>
+          <button onClick={() => add(p.id)}>Añadir</button>
+        </div>
+      ))}
+      {!products.length && <p>No hay productos todavía.</p>}
     </div>
   );
 }
 
-function Navbar() {
-  const { user, loading, logout } = useAuthState();
-  return (
-    <nav style={{ display: "flex", gap: 12, padding: 12, background: "#eee" }}>
-      <Link to="/">Inicio</Link>
-      <Link to="/cart">Carrito</Link>
-      <Link to="/register">Registro</Link>
-      <Link to="/login">Login</Link>
-      <Link to="/admin/products">Admin</Link>
-      <Link to="/profile">Perfil</Link>
-      <span style={{ marginLeft: "auto" }}>
-        {loading ? "..." : user ? (
-          <>
-            <b>{user.name || user.email}</b>
-            <button style={{ marginLeft: 8 }} onClick={logout}>Salir</button>
-          </>
-        ) : "Invitado"}
-      </span>
-    </nav>
-  );
-}
-
 export default function App() {
+  const { user } = useAuthState();
+
   return (
     <BrowserRouter>
-      <Navbar />
+      <header style={{ padding: 16, borderBottom: "1px solid #eee", display: "flex", gap: 12 }}>
+        <Link to="/">Inicio</Link>
+        <Link to="/cart">Carrito</Link>
+        <Link to="/admin">Admin</Link>
+        <div style={{ marginLeft: "auto" }}>
+          {user ? (
+            <Link to="/profile">{user.name || "Perfil"}</Link>
+          ) : (
+            <>
+              <Link to="/login">Login</Link>{" · "}
+              <Link to="/register">Registro</Link>
+            </>
+          )}
+        </div>
+      </header>
+
       <Routes>
-        <Route index element={<Home />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/success" element={<Success />} />
-        <Route path="/admin/products" element={<AdminProducts />} />
+        <Route path="/admin" element={<AdminProducts />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
