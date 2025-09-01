@@ -1,57 +1,86 @@
-import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import api from "./api/axios";
-import Register from "./pages/Register";
+import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import NavBar from "./components/NavBar";
+import useAuthState from "./hooks/useAuth";
 import Login from "./pages/Login";
-import { useAuthState } from "./hooks/useAuth";
+import Register from "./pages/Register";
+import Profile from "./pages/Profile";
+import Cart from "./pages/Cart";
+import { useEffect } from "react";
 
-function Home() {
-  const [status, setStatus] = useState("");
-  const [products, setProducts] = useState([]);
-  useEffect(() => {
-    api.get("/api/auth/health").then(r => setStatus(r.data.status)).catch(() => setStatus("error"));
-    api.get("/api/products").then(r => setProducts(r.data)).catch(() => setProducts([]));
-  }, []);
-  return (
-    <div style={{ padding: 24 }}>
-      <h1>E-commerce (dev)</h1>
-      <p>Backend health: <b>{status || "..."}</b></p>
-      <h2>Productos</h2>
-      {products.length === 0 ? <p>No hay productos aún.</p> : (
-        <ul>{products.map(p => <li key={p.id}>{p.title} – {p.price} €</li>)}</ul>
-      )}
-    </div>
-  );
-}
+function _OldNavBar() {
+  const nav = useNavigate();
+  const { user, isAuthed, logout } = useAuthState();
 
-function Navbar() {
-  const { user, loading, logout } = useAuthState();
+  function onLogout() {
+    logout();
+    nav("/login");
+  }
+
   return (
-    <nav style={{ display: "flex", gap: 12, padding: 12, background: "#eee" }}>
-      <Link to="/">Inicio</Link>
-      <Link to="/register">Registro</Link>
-      <Link to="/login">Login</Link>
-      <span style={{ marginLeft: "auto" }}>
-        {loading ? "..." : user ? (
+    <nav style={{
+      display:"flex", alignItems:"center", justifyContent:"space-between",
+      padding:"10px 16px", background:"#fff", borderBottom:"1px solid #eee",
+      position:"sticky", top:0, zIndex:5
+    }}>
+      <Link to="/" style={{ fontWeight:700, letterSpacing:1, textDecoration:"none", color:"#222" }}>
+        SENDA SUDS
+      </Link>
+      <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+        <Link to="/cart">Carrito</Link>
+        {isAuthed ? (
           <>
-            <b>{user.name || user.email}</b>
-            <button style={{ marginLeft: 8 }} onClick={logout}>Salir</button>
+            <span style={{ color:"#555" }}>Hola, {user?.name || "usuario"}</span>
+            <Link to="/profile">Perfil</Link>
+            <button onClick={onLogout} style={{ padding:"6px 10px" }}>Salir</button>
           </>
-        ) : "Invitado"}
-      </span>
+        ) : (
+          <>
+            <Link to="/login">Login</Link>
+            <Link to="/register">Registro</Link>
+          </>
+        )}
+      </div>
     </nav>
   );
 }
 
+function Home() {
+  return (
+    <div style={{ padding:24 }}>
+      <h2 style={{ marginTop:0 }}>Hola Senda Suds 👋</h2>
+      <p>Home mínimo de prueba. Si ves esto, React está montado bien.</p>
+    </div>
+  );
+}
+
+// Wrapper simple para proteger rutas
+function RequireAuth({ children }) {
+  const { isAuthed } = useAuthState();
+  const nav = useNavigate();
+  useEffect(() => { if (!isAuthed) nav("/login"); }, [isAuthed, nav]);
+  return isAuthed ? children : null;
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <Navbar />
-      <Routes>
-        <Route index element={<Home />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-      </Routes>
-    </BrowserRouter>
+    <div style={{ minHeight:"100vh", background:"#f8f8f8" }}>
+      <NavBar />
+      <div style={{ maxWidth:980, margin:"0 auto", padding:"16px" }}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          <Route path="/profile" element={
+            <RequireAuth><Profile /></RequireAuth>
+          } />
+          <Route path="/cart" element={
+            <RequireAuth><Cart /></RequireAuth>
+          } />
+
+          <Route path="*" element={<div>404</div>} />
+        </Routes>
+      </div>
+    </div>
   );
 }

@@ -1,37 +1,31 @@
-import { useEffect, useState, useCallback } from "react";
-import { login as apiLogin, me as apiMe, logout as apiLogout } from "../services/auth";
+import { useEffect, useState } from "react";
 
-export function useAuthState() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function useAuthState() {
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("user") || "null"); }
+    catch { return null; }
+  });
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    async function restore() {
-      if (!token) { setLoading(false); return; }
-      try {
-        const u = await apiMe();
-        setUser(u);
-      } catch {
-        apiLogout();
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    }
-    restore();
+    const sync = () => {
+      try { setUser(JSON.parse(localStorage.getItem("user") || "null")); }
+      catch { setUser(null); }
+    };
+    // 'storage' NO se dispara en la misma pestaña; 'auth-changed' sí (lo emitimos desde auth.js)
+    window.addEventListener("auth-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("auth-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const u = await apiLogin({ email, password });
-    setUser(u);
-    return u;
-  }, []);
-
-  const logout = useCallback(() => {
-    apiLogout();
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
     setUser(null);
-  }, []);
+    window.dispatchEvent(new Event("auth-changed"));
+  };
 
-  return { user, loading, login, logout, setUser };
+  return { user, isAuthed: !!user, logout };
 }

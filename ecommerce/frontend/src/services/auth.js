@@ -1,22 +1,29 @@
 import api from "../api/axios";
 
-export async function register(data) {
-  const res = await api.post("/api/auth/register", data);
-  return res.data;
+async function login(email, password) {
+  const { data } = await api.post("/auth/login", { email, password });
+  localStorage.setItem("token", data.access_token);
+  localStorage.setItem("user", JSON.stringify(data.user));
+  // Notificar a toda la app que cambió la sesión
+  window.dispatchEvent(new Event("auth-changed"));
+  return data.user;
 }
 
-export async function login({ email, password }) {
-  const res = await api.post("/api/auth/login", { email, password });
-  const { access_token, user } = res.data;
-  localStorage.setItem("token", access_token);
-  return user;
+async function register(name, email, password) {
+  const { data } = await api.post("/auth/register", { name, email, password });
+  return data;
 }
 
-export async function me() {
-  const res = await api.get("/api/auth/me");
-  return res.data;
-}
-
-export function logout() {
+function logout() {
   localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  // Notificar a toda la app que cambió la sesión
+  window.dispatchEvent(new Event("auth-changed"));
 }
+
+async function getMe() {
+  const { data } = await api.get("/users/me");
+  return data;
+}
+
+export default { login, register, logout, getMe };
