@@ -1,77 +1,77 @@
 import { useEffect, useState } from "react";
-import { getMe, updateMe, deleteMe } from "../services/users";
-import { logout } from "../services/auth";
+import { useNavigate } from "react-router-dom";
+import { getMe, updateMe, deleteMe } from "../services/user";
 
 export default function Profile() {
+  const nav = useNavigate();
   const [me, setMe] = useState(null);
-  const [form, setForm] = useState({ name: "", email: "", password_old: "", password_new: "" });
+  const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
 
   useEffect(() => {
     (async () => {
       try {
-        const u = await getMe();
-        setMe(u);
-        setForm(f => ({ ...f, name: u.name || "", email: u.email || "" }));
+        const data = await getMe();
+        setMe(data);
+        setName(data.name || "");
       } catch {
-        setMsg("No se pudo cargar el perfil");
+        nav("/login");
       }
     })();
-  }, []);
+  }, [nav]);
 
   async function onSave(e) {
     e.preventDefault();
-    setMsg("");
+    setErr(""); setMsg("");
     try {
-      const payload = { name: form.name, email: form.email };
-      if (form.password_new) {
-        payload.password_old = form.password_old;
-        payload.password_new = form.password_new;
-      }
-      const u = await updateMe(payload);
+      const u = await updateMe({ name });
       setMe(u);
-      setForm(f => ({ ...f, password_old: "", password_new: "" }));
+      localStorage.setItem("user", JSON.stringify(u));
       setMsg("Perfil actualizado");
-    } catch (e) {
-      setMsg(e?.response?.data?.error || "Error al actualizar");
+    } catch {
+      setErr("No se pudo actualizar");
     }
   }
 
   async function onDelete() {
-    if (!confirm("¿Eliminar tu cuenta? Esta acción es definitiva.")) return;
+    const ok = confirm("¿Seguro que deseas eliminar tu cuenta? Esta acción no se puede deshacer.");
+    if (!ok) return;
     try {
       await deleteMe();
-      logout();
-      window.location.href = "/";
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      setMsg("Cuenta eliminada");
+      nav("/");
+      location.reload();
     } catch {
-      setMsg("No se pudo eliminar la cuenta");
+      setErr("No se pudo eliminar la cuenta");
     }
   }
 
-  if (!me) return <div style={{ padding: 24 }}>Cargando...</div>;
+  if (!me) return <div style={{ padding:24 }}>Cargando…</div>;
 
   return (
-    <div style={{ padding: 24, maxWidth: 480 }}>
+    <div style={{ padding: 24, maxWidth: 420 }}>
       <h2>Mi perfil</h2>
-      {msg && <p>{msg}</p>}
-      <form onSubmit={onSave} style={{ display: "grid", gap: 8 }}>
-        <label>Nombre</label>
-        <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-        <label>Email</label>
-        <input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-        <details>
-          <summary>Cambiar contraseña</summary>
-          <label>Contraseña actual</label>
-          <input type="password" value={form.password_old} onChange={e => setForm({ ...form, password_old: e.target.value })} />
-          <label>Nueva contraseña (mín. 8)</label>
-          <input type="password" value={form.password_new} onChange={e => setForm({ ...form, password_new: e.target.value })} />
-        </details>
-        <button type="submit">Guardar</button>
+      <form onSubmit={onSave} noValidate>
+        <div>
+          <label>Nombre</label><br />
+          <input value={name} onChange={e=>setName(e.target.value)} required />
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <label>Email</label><br />
+          <input value={me.email} disabled />
+        </div>
+        {msg && <p style={{ color: "seagreen" }}>{msg}</p>}
+        {err && <p style={{ color: "crimson" }}>{err}</p>}
+        <div style={{ marginTop: 16 }}>
+          <button type="submit" style={{ marginRight: 8 }}>Guardar</button>
+          <button type="button" onClick={onDelete} style={{ background: "#fee", border: "1px solid #fbb" }}>
+            Eliminar cuenta
+          </button>
+        </div>
       </form>
-      <hr />
-      <button onClick={onDelete} style={{ color: "white", background: "crimson", marginTop: 8 }}>
-        Eliminar cuenta
-      </button>
     </div>
   );
 }
