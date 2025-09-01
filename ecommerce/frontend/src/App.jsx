@@ -46,29 +46,37 @@ function Home() {
 
   return (
     <div style={CONTAINER}>
-      <div style={{display:"flex",alignItems:"center"}}>
-        <h2 style={{margin:0}}>Destacados — Senda Sud</h2>
-      </div>
+      <h2 style={{margin:0}}>Destacados — Senda Sud</h2>
 
-      {/* Fila horizontal centrada SIN scroll; si no caben, hacen wrap */}
+      {/* 4 columnas fijas, centradas; sin scroll */}
       <div style={{
-        display:"flex",
+        display:"grid",
+        gridTemplateColumns:"repeat(4, 1fr)",
         gap:20,
-        justifyContent:"center",
-        flexWrap:"wrap",
-        marginTop: 12
+        marginTop:12,
+        alignItems:"start"
       }}>
         {featured.map((p) => (
           <Link
             key={p.id}
             to={`/products/${p.id}`}
-            style={{ textDecoration:"none", color:"inherit", display:"block", width:260, flex:"0 0 260px" }}
+            style={{ textDecoration:"none", color:"inherit", display:"block" }}
           >
-            <div style={{ border: "1px solid #eee", borderRadius: 14, padding: 14 }}>
+            <div style={{
+              border: "1px solid #eee",
+              borderRadius: 14,
+              padding: 14
+            }}>
               <img
                 src={imageForProduct(p)}
                 alt={`Senda Sud - ${p.title}`}
-                style={{ width:"100%", height:220, objectFit:"cover", borderRadius:12, border:"1px solid #f2f2f2" }}
+                style={{
+                  width:"100%",
+                  height: 210,              // altura afinada para que 4 quepan cómodos
+                  objectFit:"cover",
+                  borderRadius:12,
+                  border:"1px solid #f2f2f2"
+                }}
               />
               <h3 style={{ margin:"10px 0 0" }}>{p.title}</h3>
             </div>
