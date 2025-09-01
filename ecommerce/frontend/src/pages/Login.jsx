@@ -1,33 +1,57 @@
 import { useState } from "react";
-import { useAuthState } from "../hooks/useAuth";
+import { useNavigate, Link } from "react-router-dom";
+import { login } from "../services/auth";
 
 export default function Login() {
-  const { login } = useAuthState();
+  const nav = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
-  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
 
-  const onSubmit = async (e) => {
+  async function onSubmit(e) {
     e.preventDefault();
-    setMsg("");
-    try {
-      await login(form.email, form.password);
-      setMsg("Inicio de sesión correcto.");
-    } catch (e) {
-      setMsg(e?.response?.data?.error || "Credenciales inválidas");
+    setError("");
+    if (!form.email || !form.password) {
+      setError("Email y contraseña son requeridos");
+      return;
     }
-  };
+    try {
+      const { access_token, user } = await login(form.email, form.password);
+      localStorage.setItem("token", access_token);
+      localStorage.setItem("user", JSON.stringify(user));
+      nav("/");
+    } catch (err) {
+      setError(err?.response?.data?.errors?.form || "Error al iniciar sesión");
+    }
+  }
 
   return (
     <div style={{ padding: 24 }}>
       <h2>Login</h2>
-      <form onSubmit={onSubmit} style={{ display: "grid", gap: 8, maxWidth: 360 }}>
-        <input placeholder="Email" value={form.email}
-          onChange={e => setForm({ ...form, email: e.target.value })} />
-        <input placeholder="Contraseña" type="password" value={form.password}
-          onChange={e => setForm({ ...form, password: e.target.value })} />
+      <form onSubmit={onSubmit} noValidate style={{ maxWidth: 360 }}>
+        <div>
+          <label>Email</label><br />
+          <input
+            type="email"
+            required
+            value={form.email}
+            placeholder="tu@correo.com"
+            onChange={e=>setForm({...form,email:e.target.value})}
+          />
+        </div>
+        <div>
+          <label>Contraseña</label><br />
+          <input
+            type="password"
+            required
+            minLength={8}
+            value={form.password}
+            onChange={e=>setForm({...form,password:e.target.value})}
+          />
+        </div>
+        {error && <p style={{ color: "crimson" }}>{error}</p>}
         <button type="submit">Entrar</button>
       </form>
-      {msg && <p>{msg}</p>}
+      <p>¿No tienes cuenta? <Link to="/register">Regístrate</Link></p>
     </div>
   );
 }
