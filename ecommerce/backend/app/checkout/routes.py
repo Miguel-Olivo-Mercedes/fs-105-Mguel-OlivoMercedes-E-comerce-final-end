@@ -41,36 +41,21 @@ def create_session():
             "quantity": it.qty,
         })
 
-    session = stripe.checkout.Session.create(
-        mode="payment",
-        payment_method_types=["card"],
-        line_items=line_items,
-        success_url=f"{frontend}/success?session_id={{CHECKOUT_SESSION_ID}}",
-        cancel_url=f"{frontend}/cart",
-        metadata={"user_id": str(uid), "cart_id": str(cart.id)},
-    )
-    return jsonify({"id": session.id})
-
-@bp.post("/webhook")
-def webhook():
-    payload = request.data
-    sig_header = request.headers.get("Stripe-Signature", "")
-    wh_secret = current_app.config.get("STRIPE_WEBHOOK_SECRET")
-    if not wh_secret:
-        return jsonify({"ok": True})
     try:
-        event = stripe.Webhook.construct_event(payload, sig_header, wh_secret)
+        session = stripe.checkout.Session.create(
+            mode="payment",
+            line_items=line_items,
+            success_url=f"{frontend}/success?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{frontend}/cart",
+            metadata={"user_id": str(uid), "cart_id": str(cart.id)},
+        )
+        return jsonify({"id": session.id})
+    except stripe.error.StripeError as e:
+        current_app.logger.exception("Stripe error")
+        return jsonify({
+            "error": "stripe_error",
+            "message": getattr(e, "user_message", str(e)),
+        }), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 400
-
-    if event["type"] == "checkout.session.completed":
-        data = event["data"]["object"]
-        cart_id = data.get("metadata", {}).get("cart_id")
-        if cart_id:
-            cart = Cart.query.get(int(cart_id))
-            if cart and cart.status != "checked_out":
-                cart.status = "checked_out"
-                for it in list(cart.items):
-                    db.session.delete(it)
-                db.session.commit()
-    return jsonify({"received": True})
+        current_app.logger.exception("Checkout error")
+        return jsonify({"error": "internal_error", "message": str(e)}), 500
