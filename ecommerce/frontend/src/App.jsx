@@ -15,7 +15,18 @@ import { imageForProduct } from "./assets/productImages";
 
 // destacados: coco, cítrico, carbón, menta
 const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
+
+// contenedor centrado para páginas
 const CONTAINER = { maxWidth: 1120, margin: "0 auto", padding: 24 };
+
+// navbar a todo lo ancho, por encima del contenedor
+const headerStyle = {
+  position: "sticky", top: 0, zIndex: 1000,
+  background: "linear-gradient(180deg, #1f4d40 0%, #2a6a58 100%)",
+  color: "#f8fafc",
+  boxShadow: "0 2px 10px rgba(0,0,0,.15)",
+};
+const linkBase = { textDecoration: "none", color: "#f8fafc", opacity: .95 };
 
 function pickFeatured(all = [], n = 4) {
   const norm = (s="") => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -57,12 +68,13 @@ function Home() {
           <Link
             key={p.id}
             to={`/products/${p.id}`}
-            style={{ textDecoration:"none", color:"inherit", display:"block", width:260, flex:"0 0 260px" }}
+            style={{ ...linkBase, color:"inherit", display:"block", width:260, flex:"0 0 260px" }}
           >
             <div style={{
               border: "1px solid #eee",
               borderRadius: 14,
               padding: 14,
+              background:"#fff1",
               transition:"transform .08s ease",
             }}>
               <img
@@ -86,28 +98,26 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      {/* NAVBAR */}
-      <header style={{ borderBottom: "1px solid #eee", padding: "12px 16px" }}>
-        <div style={{ ...CONTAINER, padding: 0, display:"flex", alignItems:"center", gap:16 }}>
+      {/* NAVBAR a todo lo ancho */}
+      <header style={headerStyle}>
+        <div style={{ ...CONTAINER, padding: "12px 24px", display:"flex", alignItems:"center", gap:16 }}>
           {/* Marca a la izquierda */}
-          <Link to="/" style={{
-            fontWeight: 800, letterSpacing: "0.5px",
-            textDecoration:"none", color:"inherit", fontSize: 20
-          }}>
+          <Link to="/" style={{ ...linkBase, fontWeight: 800, letterSpacing: ".5px", fontSize: 20 }}>
             SENDA SUDS
           </Link>
+
           {/* Navegación a la derecha */}
           <nav style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:16 }}>
-            <Link to="/catalog">Catálogo</Link>
-            <Link to="/cart">Carrito</Link>
-            <Link to="/admin">Admin</Link>
+            <Link to="/catalog" style={linkBase}>Catálogo</Link>
+            <Link to="/cart" style={linkBase}>Carrito</Link>
+            <Link to="/admin" style={linkBase}>Admin</Link>
             {user ? (
-              <Link to="/profile">{user.name || "Perfil"}</Link>
+              <Link to="/profile" style={linkBase}>{user.name || "Perfil"}</Link>
             ) : (
               <>
-                <Link to="/login">Login</Link>
-                <span>·</span>
-                <Link to="/register">Registro</Link>
+                <Link to="/login" style={linkBase}>Login</Link>
+                <span style={{opacity:.5}}>·</span>
+                <Link to="/register" style={linkBase}>Registro</Link>
               </>
             )}
           </nav>
