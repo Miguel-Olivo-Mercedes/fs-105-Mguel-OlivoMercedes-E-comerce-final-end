@@ -1,86 +1,112 @@
-import { Routes, Route, Link, useNavigate } from "react-router-dom";
-import NavBar from "./components/NavBar";
-import useAuthState from "./hooks/useAuth";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Profile from "./pages/Profile";
-import Cart from "./pages/Cart";
-import { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import ProductDetail from "./pages/ProductDetail";
+import Catalog from "./pages/Catalog.jsx";
+import { listProducts } from "./services/products";
+import { imageForProduct } from "./assets/productImages";
 
-function _OldNavBar() {
-  const nav = useNavigate();
-  const { user, isAuthed, logout } = useAuthState();
-
-  function onLogout() {
-    logout();
-    nav("/login");
-  }
-
-  return (
-    <nav style={{
-      display:"flex", alignItems:"center", justifyContent:"space-between",
-      padding:"10px 16px", background:"#fff", borderBottom:"1px solid #eee",
-      position:"sticky", top:0, zIndex:5
-    }}>
-      <Link to="/" style={{ fontWeight:700, letterSpacing:1, textDecoration:"none", color:"#222" }}>
-        SENDA SUDS
-      </Link>
-      <div style={{ display:"flex", gap:12, alignItems:"center" }}>
-        <Link to="/cart">Carrito</Link>
-        {isAuthed ? (
-          <>
-            <span style={{ color:"#555" }}>Hola, {user?.name || "usuario"}</span>
-            <Link to="/profile">Perfil</Link>
-            <button onClick={onLogout} style={{ padding:"6px 10px" }}>Salir</button>
-          </>
-        ) : (
-          <>
-            <Link to="/login">Login</Link>
-            <Link to="/register">Registro</Link>
-          </>
-        )}
-      </div>
-    </nav>
-  );
-}
-
+// Home: 4 destacados en línea (igual estilo que catálogo)
 function Home() {
+  const [featured, setFeatured] = useState([]);
+
+  useEffect(() => {
+    listProducts()
+      .then((prods) => {
+        const norm = (s) =>
+          (s || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+
+        // orden deseado
+        const wanted = ["carbon", "citrico", "coco", "menta"];
+        const picked = wanted
+          .map((key) => prods.find((p) => norm(p.title).includes(key)))
+          .filter(Boolean);
+
+        setFeatured(picked);
+      })
+      .catch((e) => {
+        console.error("Error listProducts:", e);
+      });
+  }, []);
+
   return (
-    <div style={{ padding:24 }}>
-      <h2 style={{ marginTop:0 }}>Hola Senda Suds 👋</h2>
-      <p>Home mínimo de prueba. Si ves esto, React está montado bien.</p>
+    <div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, 1fr)",
+          gap: 16,
+        }}
+      >
+        {featured.map((p) => (
+          <div key={p.id} style={{ padding: 12, borderRadius: 12 }}>
+            <Link
+              to={`/products/${p.id}`}
+              style={{ textDecoration: "none", color: "inherit" }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  aspectRatio: "1 / 1",
+                  overflow: "hidden",
+                  borderRadius: 12,
+                  marginBottom: 8,
+                }}
+              >
+                <img
+                  src={imageForProduct(p.title)}
+                  alt={p.title}
+                  onError={(e) => {
+                    e.currentTarget.src = "/vite.svg";
+                  }}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              </div>
+              <div style={{ fontWeight: 600 }}>{p.title}</div>
+            </Link>
+          </div>
+        ))}
+      </div>
     </div>
   );
-}
-
-// Wrapper simple para proteger rutas
-function RequireAuth({ children }) {
-  const { isAuthed } = useAuthState();
-  const nav = useNavigate();
-  useEffect(() => { if (!isAuthed) nav("/login"); }, [isAuthed, nav]);
-  return isAuthed ? children : null;
 }
 
 export default function App() {
   return (
-    <div style={{ minHeight:"100vh", background:"#f8f8f8" }}>
-      <NavBar />
-      <div style={{ maxWidth:980, margin:"0 auto", padding:"16px" }}>
+    <BrowserRouter>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: 16 }}>
+        <header
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 16,
+          }}
+        >
+          <Link
+            to="/"
+            style={{
+              fontWeight: 700,
+              fontSize: 18,
+              textDecoration: "none",
+              color: "#111",
+            }}
+          >
+            SENDA SUDS
+          </Link>
+          <nav style={{ display: "flex", gap: 12 }}>
+            <Link to="/catalog">Catálogo</Link>
+          </nav>
+        </header>
+
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-
-          <Route path="/profile" element={
-            <RequireAuth><Profile /></RequireAuth>
-          } />
-          <Route path="/cart" element={
-            <RequireAuth><Cart /></RequireAuth>
-          } />
-
-          <Route path="*" element={<div>404</div>} />
-        </Routes>
+          <Route path="/catalog" element={<Catalog />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+    </Routes>
       </div>
-    </div>
+    </BrowserRouter>
   );
 }

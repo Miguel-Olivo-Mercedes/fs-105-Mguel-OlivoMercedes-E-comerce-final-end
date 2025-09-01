@@ -7,16 +7,16 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState("");
   const [err, setErr] = useState("");
 
   async function onSubmit(e) {
     e.preventDefault();
-    setErr(""); setMsg("");
+    setErr(""); setOk("");
     try {
       await auth.register(name.trim(), email.trim(), password);
-      setMsg("✅ Usuario creado correctamente. Redirigiendo al login…");
-      setTimeout(() => nav("/login"), 1200);
+      setOk("✅ Usuario creado exitosamente. Ahora puedes iniciar sesión.");
+      setTimeout(() => nav("/login"), 800);
     } catch (error) {
       const apiMsg = error?.response?.data?.error || error?.response?.data?.message;
       setErr(apiMsg || "❌ No se pudo registrar.");
@@ -25,11 +25,11 @@ export default function Register() {
 
   return (
     <div style={{ display:"flex", minHeight:"70vh", alignItems:"center", justifyContent:"center" }}>
-      <form onSubmit={onSubmit} style={{ width: 360, padding: 20, border: "1px solid #eee", borderRadius: 10, background: "#fff" }}>
+      <form onSubmit={onSubmit} style={{ width: 380, padding: 20, border: "1px solid #eee", borderRadius: 10, background: "#fff" }}>
         <h2 style={{ marginTop: 0, marginBottom: 12 }}>Registro</h2>
 
-        {msg && <div style={{ background:"#e8f7ee", border:"1px solid #b6e3c9", color:"#186a3b", padding:10, borderRadius:8, marginBottom:12 }}>{msg}</div>}
-        {err && <div style={{ background:"#fdecea", border:"1px solid #f5c6cb", color:"#a94442", padding:10, borderRadius:8, marginBottom:12 }}>{err}</div>}
+        {ok && <div style={{ background:"#e8f5e9", border:"1px solid #b2dfdb", padding:10, borderRadius:8, marginBottom:12 }}>{ok}</div>}
+        {err && <div style={{ background:"#fdecea", border:"1px solid #f5c6cb", padding:10, borderRadius:8, marginBottom:12 }}>{err}</div>}
 
         <label>Nombre</label>
         <input value={name} onChange={(e)=>setName(e.target.value)} required

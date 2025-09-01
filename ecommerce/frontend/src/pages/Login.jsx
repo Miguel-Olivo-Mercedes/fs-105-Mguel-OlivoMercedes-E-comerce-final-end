@@ -7,15 +7,13 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
-  const [msg, setMsg] = useState("");
 
   async function onSubmit(e) {
     e.preventDefault();
-    setErr(""); setMsg("");
+    setErr("");
     try {
       await auth.login(email.trim(), password);
-      setMsg("✅ Sesión iniciada, entrando…");
-      setTimeout(() => nav("/"), 800);
+      nav("/");
     } catch (error) {
       const apiMsg = error?.response?.data?.error || error?.response?.data?.message;
       setErr(apiMsg || "❌ Credenciales inválidas.");
@@ -27,7 +25,6 @@ export default function Login() {
       <form onSubmit={onSubmit} style={{ width: 360, padding: 20, border: "1px solid #eee", borderRadius: 10, background: "#fff" }}>
         <h2 style={{ marginTop: 0, marginBottom: 12 }}>Iniciar sesión</h2>
 
-        {msg && <div style={{ background:"#e8f7ee", border:"1px solid #b6e3c9", color:"#186a3b", padding:10, borderRadius:8, marginBottom:12 }}>{msg}</div>}
         {err && <div style={{ background:"#fdecea", border:"1px solid #f5c6cb", color:"#a94442", padding:10, borderRadius:8, marginBottom:12 }}>{err}</div>}
 
         <label>Email</label>

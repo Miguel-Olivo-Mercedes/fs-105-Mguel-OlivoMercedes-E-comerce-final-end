@@ -1,30 +1,35 @@
-import { useEffect, useState } from "react";
-import { listProducts } from "../services/products";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { listProducts } from "../services/products";
+import { imageForProduct } from "../assets/productImages";
 
 export default function Catalog() {
   const [products, setProducts] = useState([]);
-  const [err, setErr] = useState("");
 
   useEffect(() => {
-    listProducts().then(setProducts).catch(() => setErr("No pude cargar productos"));
+    listProducts().then(setProducts).catch((e) => {
+      console.error("Error listProducts:", e);
+      alert("No se pudieron cargar los productos");
+    });
   }, []);
 
-  if (err) return <div style={{padding:24, color:"#b00"}}>{err}</div>;
-
   return (
-    <div style={{ padding: 24 }}>
-      <h2>Catálogo</h2>
-      <div style={{
-        display:"grid",
-        gridTemplateColumns:"repeat(auto-fill, minmax(180px, 1fr))",
-        gap: 12
-      }}>
-        {products.map(p => (
-          <div key={p.id} style={{ border:"1px solid #eee", borderRadius:8, padding:12 }}>
-            <strong>{p.title}</strong>
-            <div style={{ color:"#555" }}>${p.price}</div>
-            <Link to={`/products/${p.id}`} style={{ fontSize:12 }}>ver</Link>
+    <div>
+      <h2 style={{ margin: "8px 0 16px" }}>Catálogo</h2>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:16 }}>
+        {products.map((p) => (
+          <div key={p.id} style={{ padding: 12, borderRadius: 12 }}>
+            <Link to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit" }}>
+              <div style={{ width:"100%", aspectRatio:"1 / 1", overflow:"hidden", borderRadius:12, marginBottom:8 }}>
+                <img
+                  src={imageForProduct(p.title)}
+                  alt={p.title}
+                  onError={(e)=>{ e.currentTarget.src="/vite.svg"; }}
+                  style={{ width:"100%", height:"100%", objectFit:"cover" }}
+                />
+              </div>
+              <div style={{ fontWeight: 600 }}>{p.title}</div>
+            </Link>
           </div>
         ))}
       </div>
