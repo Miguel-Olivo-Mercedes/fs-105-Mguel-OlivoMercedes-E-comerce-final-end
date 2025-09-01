@@ -1,22 +1,37 @@
-import { useEffect, useState } from "react";
-import auth from "../services/auth";
+import { useEffect, useState, useCallback } from "react";
+import { login as apiLogin, me as apiMe, logout as apiLogout } from "../services/auth";
 
 export function useAuthState() {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("user") || "null"); }
-    catch { return null; }
-  });
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token && !user) {
-      setLoading(true);
-      auth.getMe().then(setUser).catch(()=>{}).finally(()=>setLoading(false));
+    async function restore() {
+      if (!token) { setLoading(false); return; }
+      try {
+        const u = await apiMe();
+        setUser(u);
+      } catch {
+        apiLogout();
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     }
+    restore();
   }, []);
 
-  return { user, loading, isAuth: !!user, setUser };
-}
+  const login = useCallback(async (email, password) => {
+    const u = await apiLogin({ email, password });
+    setUser(u);
+    return u;
+  }, []);
 
-export default useAuthState;
+  const logout = useCallback(() => {
+    apiLogout();
+    setUser(null);
+  }, []);
+
+  return { user, loading, login, logout, setUser };
+}

@@ -1,135 +1,57 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link, useNavigate } from "react-router-dom";
-import Login from "./pages/Login";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import api from "./api/axios";
 import Register from "./pages/Register";
-import NotFound from "./pages/NotFound";
-import AdminProducts from "./pages/AdminProducts";
-import Profile from "./pages/Profile";
-import Cart from "./pages/Cart";
-import Success from "./pages/Success";
-import ProductDetail from "./pages/ProductDetail";
-import Catalog from "./pages/Catalog";
+import Login from "./pages/Login";
+import { useAuthState } from "./hooks/useAuth";
 
-import useAuthState from "./hooks/useAuth";
-import auth from "./services/auth";
-import { listProducts } from "./services/products";
-import { imageForProduct } from "./assets/productImages";
-import RequireAuth from "./components/RequireAuth";
-
-function NavBar() {
-  const nav = useNavigate();
-  const { isAuth } = useAuthState();
-  const doLogout = () => { auth.logout(); nav("/login"); };
-
+function Home() {
+  const [status, setStatus] = useState("");
+  const [products, setProducts] = useState([]);
+  useEffect(() => {
+    api.get("/api/auth/health").then(r => setStatus(r.data.status)).catch(() => setStatus("error"));
+    api.get("/api/products").then(r => setProducts(r.data)).catch(() => setProducts([]));
+  }, []);
   return (
-    <nav style={{
-      position:"sticky", top:0, zIndex:10,
-      display:"flex", alignItems:"center", justifyContent:"space-between",
-      padding:"14px 18px", background:"#fbfaf7", borderBottom:"1px solid #eee"
-    }}>
-      <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-        <Link to="/" style={{ fontWeight:800, letterSpacing:1, textDecoration:"none", color:"#222" }}>
-          SENDA SUDS
-        </Link>
-      </div>
-      <div style={{ display:"flex", alignItems:"center", gap:16 }}>
-        <Link to="/catalog">Catálogo</Link>
-        <Link to="/cart">Carrito</Link>
-        {isAuth ? (
-          <>
-            <Link to="/profile">Perfil</Link>
-            <button onClick={doLogout}>Salir</button>
-          </>
-        ) : (
-          <>
-            <Link to="/login">Login</Link>
-            <Link to="/register">Registro</Link>
-          </>
-        )}
-      </div>
-    </nav>
+    <div style={{ padding: 24 }}>
+      <h1>E-commerce (dev)</h1>
+      <p>Backend health: <b>{status || "..."}</b></p>
+      <h2>Productos</h2>
+      {products.length === 0 ? <p>No hay productos aún.</p> : (
+        <ul>{products.map(p => <li key={p.id}>{p.title} – {p.price} €</li>)}</ul>
+      )}
+    </div>
   );
 }
 
-function Home() {
-  const [products, setProducts] = useState([]);
-  useEffect(() => {
-    (async () => {
-      try { setProducts(await listProducts()); } catch (e) { console.error(e); }
-    })();
-  }, []);
-
-  // Escoge 4 destacados por título para estabilidad (ajústalos si quieres)
-  const titles = [
-    "Jabón cítrico amanecer",
-    "Jabón carbón activo",
-    "Jabón coco tropical",
-    "Jabón bosque fresco",
-  ];
-  const featured = titles
-    .map(t => products.find(p => p.title === t))
-    .filter(Boolean)
-    .slice(0, 4);
-
+function Navbar() {
+  const { user, loading, logout } = useAuthState();
   return (
-    <div style={{ maxWidth: 1200, margin: "24px auto 40px", padding: "0 16px" }}>
-      {/* 4 columnas fijas */}
-      <div style={{
-        display:"grid",
-        gridTemplateColumns:"repeat(4, 1fr)",
-        gap:16,
-        justifyItems:"center"
-      }}>
-        {featured.map((p) => (
-          <Link
-            key={p.id}
-            to={`/products/${p.id}`}
-            style={{ textDecoration:"none", color:"inherit", width:"100%" }}
-          >
-            <div style={{
-              background:"#fbfaf7",
-              borderRadius:12,
-              padding:12,
-              display:"flex",
-              alignItems:"center",
-              justifyContent:"center",
-              height: 220,
-              border:"none",
-            }}>
-              <img
-                src={imageForProduct(p.title)}
-                alt={p.title}
-                style={{
-                  maxWidth:"100%", maxHeight: "100%",
-                  objectFit:"cover", borderRadius:12
-                }}
-              />
-            </div>
-          </Link>
-        ))}
-      </div>
-    </div>
+    <nav style={{ display: "flex", gap: 12, padding: 12, background: "#eee" }}>
+      <Link to="/">Inicio</Link>
+      <Link to="/register">Registro</Link>
+      <Link to="/login">Login</Link>
+      <span style={{ marginLeft: "auto" }}>
+        {loading ? "..." : user ? (
+          <>
+            <b>{user.name || user.email}</b>
+            <button style={{ marginLeft: 8 }} onClick={logout}>Salir</button>
+          </>
+        ) : "Invitado"}
+      </span>
+    </nav>
   );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <NavBar />
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 16px" }}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/catalog" element={<Catalog />} />
-          <Route path="/products/:id" element={<ProductDetail />} />
-          <Route path="/cart" element={<RequireAuth><Cart /></RequireAuth>} />
-          <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
-          <Route path="/admin" element={<RequireAuth><AdminProducts /></RequireAuth>} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/success" element={<Success />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </div>
+      <Navbar />
+      <Routes>
+        <Route index element={<Home />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+      </Routes>
     </BrowserRouter>
   );
 }

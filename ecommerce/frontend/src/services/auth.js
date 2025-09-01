@@ -1,22 +1,22 @@
 import api from "../api/axios";
 
-export async function login(email, password) {
-  const { data } = await api.post("/auth/login", { email, password });
-  if (data?.access_token) localStorage.setItem("token", data.access_token);
-  if (data?.user) localStorage.setItem("user", JSON.stringify(data.user));
-  return data;
+export async function register(data) {
+  const res = await api.post("/api/auth/register", data);
+  return res.data;
 }
-export async function register(payload) {
-  const { data } = await api.post("/auth/register", payload);
-  return data;
+
+export async function login({ email, password }) {
+  const res = await api.post("/api/auth/login", { email, password });
+  const { access_token, user } = res.data;
+  localStorage.setItem("token", access_token);
+  return user;
 }
-export async function getMe() {
-  const { data } = await api.get("/users/me");
-  localStorage.setItem("user", JSON.stringify(data));
-  return data;
+
+export async function me() {
+  const res = await api.get("/api/auth/me");
+  return res.data;
 }
+
 export function logout() {
   localStorage.removeItem("token");
-  localStorage.removeItem("user");
 }
-export default { login, register, getMe, logout };
