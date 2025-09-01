@@ -52,7 +52,6 @@ function Home() {
     <div style={CONTAINER}>
       <div style={{display:"flex",alignItems:"center",gap:12}}>
         <h2 style={{margin:0}}>Destacados — Senda Sud</h2>
-        <Link to="/catalog" style={{marginLeft:"auto"}}>Ver catálogo completo →</Link>
       </div>
 
       {/* Fila horizontal centrada; scroll-x en móviles */}
@@ -60,9 +59,9 @@ function Home() {
         display:"flex",
         gap:20,
         justifyContent:"center",
-        flexWrap:"nowrap",
-        overflowX:"auto",
-        paddingBottom: 8
+        flexWrap:"wrap",
+        overflowX:"visible",
+        
       }}>
         {featured.map((p) => (
           <Link
