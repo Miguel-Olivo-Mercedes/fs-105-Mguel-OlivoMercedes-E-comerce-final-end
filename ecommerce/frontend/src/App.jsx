@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -9,117 +9,127 @@ import Cart from "./pages/Cart";
 import Success from "./pages/Success";
 import ProductDetail from "./pages/ProductDetail";
 import Catalog from "./pages/Catalog";
+
+import useAuthState from "./hooks/useAuth";
+import auth from "./services/auth";
 import { listProducts } from "./services/products";
-import { useAuthState } from "./hooks/useAuth";
 import { imageForProduct } from "./assets/productImages";
+import RequireAuth from "./components/RequireAuth";
 
-// destacados: coco, cítrico, carbón, menta
-const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
-const CONTAINER = { maxWidth: 1120, margin: "0 auto", padding: 24 };
+function NavBar() {
+  const nav = useNavigate();
+  const { isAuth } = useAuthState();
+  const doLogout = () => { auth.logout(); nav("/login"); };
 
-// NAVBAR
-const headerStyle = {
-  position: "sticky", top: 0, zIndex: 1000,
-  background: "linear-gradient(180deg, #1f4d40 0%, #2a6a58 100%)",
-  color: "#f8fafc", boxShadow: "0 2px 10px rgba(0,0,0,.15)",
-};
-const headerRow = { width: "100%", padding: "12px 12px", display: "flex", alignItems: "center", gap: 16 };
-const linkBase = { textDecoration: "none", color: "#f8fafc", opacity: .95 };
-
-function pickFeatured(all = [], n = 4) {
-  const norm = (s="") => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-  const chosen = [], used = new Set();
-  for (const key of FEATURED_KEYS) {
-    const prod = all.find(p => !used.has(p.id) && norm(p.title).includes(key));
-    if (prod) { chosen.push(prod); used.add(prod.id); if (chosen.length >= n) break; }
-  }
-  for (const p of all) {
-    if (chosen.length >= n) break;
-    if (!used.has(p.id)) { chosen.push(p); used.add(p.id); }
-  }
-  return chosen.slice(0, n);
+  return (
+    <nav style={{
+      position:"sticky", top:0, zIndex:10,
+      display:"flex", alignItems:"center", justifyContent:"space-between",
+      padding:"14px 18px", background:"#fbfaf7", borderBottom:"1px solid #eee"
+    }}>
+      <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+        <Link to="/" style={{ fontWeight:800, letterSpacing:1, textDecoration:"none", color:"#222" }}>
+          SENDA SUDS
+        </Link>
+      </div>
+      <div style={{ display:"flex", alignItems:"center", gap:16 }}>
+        <Link to="/catalog">Catálogo</Link>
+        <Link to="/cart">Carrito</Link>
+        {isAuth ? (
+          <>
+            <Link to="/profile">Perfil</Link>
+            <button onClick={doLogout}>Salir</button>
+          </>
+        ) : (
+          <>
+            <Link to="/login">Login</Link>
+            <Link to="/register">Registro</Link>
+          </>
+        )}
+      </div>
+    </nav>
+  );
 }
 
 function Home() {
-  const [featured, setFeatured] = useState([]);
-  useEffect(() => { (async () => {
-    try { setFeatured(pickFeatured(await listProducts(), 4)); } catch {}
-  })(); }, []);
+  const [products, setProducts] = useState([]);
+  useEffect(() => {
+    (async () => {
+      try { setProducts(await listProducts()); } catch (e) { console.error(e); }
+    })();
+  }, []);
+
+  // Escoge 4 destacados por título para estabilidad (ajústalos si quieres)
+  const titles = [
+    "Jabón cítrico amanecer",
+    "Jabón carbón activo",
+    "Jabón coco tropical",
+    "Jabón bosque fresco",
+  ];
+  const featured = titles
+    .map(t => products.find(p => p.title === t))
+    .filter(Boolean)
+    .slice(0, 4);
 
   return (
-    <div style={CONTAINER}>
-      {/* 4 tarjetas en una sola fila, SIN bordes ni títulos */}
+    <div style={{ maxWidth: 1200, margin: "24px auto 40px", padding: "0 16px" }}>
+      {/* 4 columnas fijas */}
       <div style={{
         display:"grid",
         gridTemplateColumns:"repeat(4, 1fr)",
-        gap:20,
-        marginTop: 0,
-        alignItems:"start"
+        gap:16,
+        justifyItems:"center"
       }}>
         {featured.map((p) => (
-          <Link key={p.id} to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit", display:"block" }}>
-            <div style={{ borderRadius: 14, padding: 0 }}>
+          <Link
+            key={p.id}
+            to={`/products/${p.id}`}
+            style={{ textDecoration:"none", color:"inherit", width:"100%" }}
+          >
+            <div style={{
+              background:"#fbfaf7",
+              borderRadius:12,
+              padding:12,
+              display:"flex",
+              alignItems:"center",
+              justifyContent:"center",
+              height: 220,
+              border:"none",
+            }}>
               <img
-                src={imageForProduct(p)}
-                alt={`Senda Sud - ${p.title}`}
+                src={imageForProduct(p.title)}
+                alt={p.title}
                 style={{
-                  width:"100%",
-                  height: 220,
-                  objectFit:"cover",
-                  borderRadius:12,
-                  display:"block"       // sin bordes blancos
+                  maxWidth:"100%", maxHeight: "100%",
+                  objectFit:"cover", borderRadius:12
                 }}
               />
             </div>
           </Link>
         ))}
       </div>
-
-      {!featured.length && <p>No hay productos destacados aún.</p>}
     </div>
   );
 }
 
 export default function App() {
-  const { user } = useAuthState();
-
   return (
     <BrowserRouter>
-      {/* NAVBAR full-width: marca a la IZQUIERDA, links a la DERECHA */}
-      <header style={headerStyle}>
-        <div style={headerRow}>
-          <Link to="/" style={{ ...linkBase, fontWeight: 800, letterSpacing: ".5px", fontSize: 22, marginRight: "auto" }}>
-            SENDA SUDS
-          </Link>
-          <nav style={{ display:"flex", alignItems:"center", gap:16, marginLeft:"auto" }}>
-            <Link to="/catalog" style={linkBase}>Catálogo</Link>
-            <Link to="/cart" style={linkBase}>Carrito</Link>
-            <Link to="/admin" style={linkBase}>Admin</Link>
-            {user ? (
-              <Link to="/profile" style={linkBase}>{user.name || "Perfil"}</Link>
-            ) : (
-              <>
-                <Link to="/login" style={linkBase}>Login</Link>
-                <span style={{opacity:.5}}>·</span>
-                <Link to="/register" style={linkBase}>Registro</Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
-
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/catalog" element={<Catalog />} />
-        <Route path="/products/:id" element={<ProductDetail />} />
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/success" element={<Success />} />
-        <Route path="/admin" element={<AdminProducts />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <NavBar />
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 16px" }}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/catalog" element={<Catalog />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/cart" element={<RequireAuth><Cart /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth><AdminProducts /></RequireAuth>} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/success" element={<Success />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
     </BrowserRouter>
   );
 }

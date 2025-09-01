@@ -1,70 +1,57 @@
 from flask import Blueprint, request, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from ..extensions import db
 from ..models import User
-import re
 
-bp = Blueprint("auth", __name__)
-
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 @bp.get("/health")
 def health():
-    return jsonify({"status": "ok"})
+    return jsonify(status="ok")
 
 @bp.post("/register")
 def register():
     data = request.get_json() or {}
     email = (data.get("email") or "").strip().lower()
-    password = (data.get("password") or "").strip()
-    name = (data.get("name") or "").strip() or "Usuario"
+    password = data.get("password") or ""
+    name = (data.get("name") or "").strip() or (email.split("@")[0] if email else "")
 
-    errors = {}
-    if not email or not EMAIL_RE.match(email):
-        errors["email"] = "Email inválido"
-    if not password or len(password) < 8:
-        errors["password"] = "La contraseña debe tener al menos 8 caracteres"
-    if errors:
-        return jsonify({"errors": errors}), 400
+    if not email or not password:
+        return jsonify(error="email y password son obligatorios"), 400
 
     if User.query.filter_by(email=email).first():
-        return jsonify({"errors": {"email": "Este email ya existe"}}), 400
+        return jsonify(error="email ya registrado"), 400
 
-    user = User(email=email, name=name)
-    user.set_password(password)
-    db.session.add(user)
+    u = User(email=email, name=name, password_hash=generate_password_hash(password))
+    db.session.add(u)
     db.session.commit()
 
-    token = create_access_token(identity=str(user.id))
-    return jsonify({
-        "access_token": token,
-        "user": {"id": user.id, "email": user.email, "name": user.name}
-    }), 201
+    return jsonify(id=u.id, email=u.email, name=u.name), 201
 
 @bp.post("/login")
 def login():
     data = request.get_json() or {}
     email = (data.get("email") or "").strip().lower()
-    password = (data.get("password") or "").strip()
+    password = data.get("password") or ""
 
     if not email or not password:
-        return jsonify({"errors": {"form": "Email y contraseña son requeridos"}}), 400
+        return jsonify(error="email y password son obligatorios"), 400
 
-    user = User.query.filter_by(email=email).first()
-    if not user or not user.check_password(password):
-        return jsonify({"errors": {"form": "Credenciales inválidas"}}), 401
+    u = User.query.filter_by(email=email).first()
+    if not u or not check_password_hash(u.password_hash, password):
+        # 400 para que el front no trate como 401 (que es "no autenticado")
+        return jsonify(error="credenciales inválidas"), 400
 
-    token = create_access_token(identity=str(user.id))
-    return jsonify({
-        "access_token": token,
-        "user": {"id": user.id, "email": user.email, "name": user.name}
-    })
+    # identity SIEMPRE string para evitar errores de PyJWT ("Subject must be a string")
+    token = create_access_token(identity=str(u.id))
+    return jsonify(access_token=token, user={"id": u.id, "email": u.email, "name": u.name})
 
 @bp.get("/me")
 @jwt_required()
 def me():
     uid = get_jwt_identity()
-    user = User.query.get(int(uid))
-    if not user:
-        return jsonify({"error":"Usuario no encontrado"}), 404
-    return jsonify({"id": user.id, "email": user.email, "name": user.name})
+    u = User.query.get(int(uid)) if uid is not None else None
+    if not u:
+        return jsonify(error="usuario no encontrado"), 404
+    return jsonify(id=u.id, email=u.email, name=u.name)
