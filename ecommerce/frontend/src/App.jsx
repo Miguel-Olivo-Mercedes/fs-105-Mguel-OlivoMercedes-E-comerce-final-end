@@ -17,10 +17,19 @@ import { imageForProduct } from "./assets/productImages";
 const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
 const CONTAINER = { maxWidth: 1120, margin: "0 auto", padding: 24 };
 
+// navbar full-width
 const headerStyle = {
   position: "sticky", top: 0, zIndex: 1000,
   background: "linear-gradient(180deg, #1f4d40 0%, #2a6a58 100%)",
   color: "#f8fafc", boxShadow: "0 2px 10px rgba(0,0,0,.15)",
+};
+// fila interna del navbar: ocupa el 100% del ancho, sin márgenes a la izq/der
+const headerRow = {
+  width: "100%",
+  padding: "12px 12px",            // si lo quieres literalmente pegado al borde izq: usa "12px 12px 12px 0"
+  display: "flex",
+  alignItems: "center",
+  gap: 16,
 };
 const linkBase = { textDecoration: "none", color: "#f8fafc", opacity: .95 };
 
@@ -48,7 +57,7 @@ function Home() {
     <div style={CONTAINER}>
       <h2 style={{margin:0}}>Destacados — Senda Sud</h2>
 
-      {/* 4 columnas fijas, centradas; sin scroll */}
+      {/* 4 tarjetas en una sola fila, sin scroll */}
       <div style={{
         display:"grid",
         gridTemplateColumns:"repeat(4, 1fr)",
@@ -57,26 +66,12 @@ function Home() {
         alignItems:"start"
       }}>
         {featured.map((p) => (
-          <Link
-            key={p.id}
-            to={`/products/${p.id}`}
-            style={{ textDecoration:"none", color:"inherit", display:"block" }}
-          >
-            <div style={{
-              border: "1px solid #eee",
-              borderRadius: 14,
-              padding: 14
-            }}>
+          <Link key={p.id} to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit", display:"block" }}>
+            <div style={{ border: "1px solid #eee", borderRadius: 14, padding: 14 }}>
               <img
                 src={imageForProduct(p)}
                 alt={`Senda Sud - ${p.title}`}
-                style={{
-                  width:"100%",
-                  height: 210,              // altura afinada para que 4 quepan cómodos
-                  objectFit:"cover",
-                  borderRadius:12,
-                  border:"1px solid #f2f2f2"
-                }}
+                style={{ width:"100%", height:210, objectFit:"cover", borderRadius:12, border:"1px solid #f2f2f2" }}
               />
               <h3 style={{ margin:"10px 0 0" }}>{p.title}</h3>
             </div>
@@ -94,13 +89,13 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      {/* NAVBAR a todo lo ancho */}
+      {/* NAVBAR a todo lo ancho: marca a la IZQUIERDA, navegación a la DERECHA */}
       <header style={headerStyle}>
-        <div style={{ ...CONTAINER, padding: "12px 24px", display:"flex", alignItems:"center", gap:16 }}>
-          <Link to="/" style={{ ...linkBase, fontWeight: 800, letterSpacing: ".5px", fontSize: 20 }}>
+        <div style={headerRow}>
+          <Link to="/" style={{ ...linkBase, fontWeight: 800, letterSpacing: ".5px", fontSize: 22, marginRight: "auto" }}>
             SENDA SUDS
           </Link>
-          <nav style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:16 }}>
+          <nav style={{ display:"flex", alignItems:"center", gap:16, marginLeft:"auto" }}>
             <Link to="/catalog" style={linkBase}>Catálogo</Link>
             <Link to="/cart" style={linkBase}>Carrito</Link>
             <Link to="/admin" style={linkBase}>Admin</Link>
