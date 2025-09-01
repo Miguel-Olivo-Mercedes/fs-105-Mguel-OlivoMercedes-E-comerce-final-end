@@ -14,7 +14,7 @@ import { addItem } from "./services/cart";
 import { useAuthState } from "./hooks/useAuth";
 import { imageForProduct } from "./assets/productImages";
 
-// Palabras clave para elegir destacados si existen
+// destacados: coco, cítrico, carbón, menta
 const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
 
 function pickFeatured(all = [], n = 4) {
@@ -22,7 +22,6 @@ function pickFeatured(all = [], n = 4) {
   const chosen = [];
   const used = new Set();
 
-  // 1) por keywords
   for (const key of FEATURED_KEYS) {
     const prod = all.find(p => !used.has(p.id) && norm(p.title).includes(key));
     if (prod) {
@@ -31,7 +30,6 @@ function pickFeatured(all = [], n = 4) {
       if (chosen.length >= n) break;
     }
   }
-  // 2) completar con los primeros
   for (const p of all) {
     if (chosen.length >= n) break;
     if (!used.has(p.id)) { chosen.push(p); used.add(p.id); }
@@ -57,6 +55,7 @@ function Home() {
     })();
   }, []);
 
+  // Nota: en Home ya no se muestra botón/price, solo tarjetas clicables
   async function add(product_id) {
     try {
       await addItem(product_id, 1);
@@ -85,9 +84,8 @@ function Home() {
                 style={{ width:"100%", height:180, objectFit:"cover", borderRadius:10, border:"1px solid #f2f2f2" }}
               />
               <h3 style={{ margin:"8px 0 4px" }}>{p.title}</h3>
+              <div style={{color:"#888"}}>Ver detalle →</div>
             </Link>
-            <p style={{ margin:"0 0 8px", fontWeight:600 }}>${p.price}</p>
-            <button onClick={() => add(p.id)} style={{ width:"100%" }}>Añadir</button>
           </div>
         ))}
       </div>
