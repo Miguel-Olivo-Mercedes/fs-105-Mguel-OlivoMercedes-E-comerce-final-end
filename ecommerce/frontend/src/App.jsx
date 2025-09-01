@@ -15,16 +15,12 @@ import { imageForProduct } from "./assets/productImages";
 
 // destacados: coco, cítrico, carbón, menta
 const FEATURED_KEYS = ["coco","citrico","carbon","menta"];
-
-// contenedor centrado para páginas
 const CONTAINER = { maxWidth: 1120, margin: "0 auto", padding: 24 };
 
-// navbar a todo lo ancho, por encima del contenedor
 const headerStyle = {
   position: "sticky", top: 0, zIndex: 1000,
   background: "linear-gradient(180deg, #1f4d40 0%, #2a6a58 100%)",
-  color: "#f8fafc",
-  boxShadow: "0 2px 10px rgba(0,0,0,.15)",
+  color: "#f8fafc", boxShadow: "0 2px 10px rgba(0,0,0,.15)",
 };
 const linkBase = { textDecoration: "none", color: "#f8fafc", opacity: .95 };
 
@@ -50,32 +46,25 @@ function Home() {
 
   return (
     <div style={CONTAINER}>
-      <div style={{display:"flex",alignItems:"center",gap:12}}>
+      <div style={{display:"flex",alignItems:"center"}}>
         <h2 style={{margin:0}}>Destacados — Senda Sud</h2>
       </div>
 
-      {/* Fila horizontal centrada; scroll-x en móviles */}
+      {/* Fila horizontal centrada SIN scroll; si no caben, hacen wrap */}
       <div style={{
         display:"flex",
         gap:20,
         justifyContent:"center",
         flexWrap:"wrap",
-        overflowX:"visible",
-        
+        marginTop: 12
       }}>
         {featured.map((p) => (
           <Link
             key={p.id}
             to={`/products/${p.id}`}
-            style={{ ...linkBase, color:"inherit", display:"block", width:260, flex:"0 0 260px" }}
+            style={{ textDecoration:"none", color:"inherit", display:"block", width:260, flex:"0 0 260px" }}
           >
-            <div style={{
-              border: "1px solid #eee",
-              borderRadius: 14,
-              padding: 14,
-              background:"#fff1",
-              transition:"transform .08s ease",
-            }}>
+            <div style={{ border: "1px solid #eee", borderRadius: 14, padding: 14 }}>
               <img
                 src={imageForProduct(p)}
                 alt={`Senda Sud - ${p.title}`}
@@ -100,12 +89,9 @@ export default function App() {
       {/* NAVBAR a todo lo ancho */}
       <header style={headerStyle}>
         <div style={{ ...CONTAINER, padding: "12px 24px", display:"flex", alignItems:"center", gap:16 }}>
-          {/* Marca a la izquierda */}
           <Link to="/" style={{ ...linkBase, fontWeight: 800, letterSpacing: ".5px", fontSize: 20 }}>
             SENDA SUDS
           </Link>
-
-          {/* Navegación a la derecha */}
           <nav style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:16 }}>
             <Link to="/catalog" style={linkBase}>Catálogo</Link>
             <Link to="/cart" style={linkBase}>Carrito</Link>
