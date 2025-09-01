@@ -1,3 +1,4 @@
+import Cart from "./pages/Cart";
 import React, { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import ProductDetail from "./pages/ProductDetail";
@@ -105,7 +106,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/products/:id" element={<ProductDetail />} />
-    </Routes>
+      <Route path="/cart" element={<Cart />} />
+</Routes>
       </div>
     </BrowserRouter>
   );
