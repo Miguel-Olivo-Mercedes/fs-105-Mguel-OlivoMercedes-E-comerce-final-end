@@ -1,29 +1,31 @@
-/**
- * Mapea palabras clave del título a nombres de archivo.
- * Soporta títulos como "Jabón artesanal coco" -> coco-tropical.png
- */
-const map = {
-  "coco": "coco-tropical",
-  "avena y miel": "avena-y-miel",
-  "bosque fresco": "bosque-fresco",
-  "carbon activo": "carbon-activo",
-  "citrico amanecer": "citrico-amanecer",
-  "lavanda serena": "lavanda-serena",
-  "menta alpina": "menta-alpina",
-  "rosa mosquena glow": "rosa-mosquena-glow",
-};
+// Helper robusto: acepta string u objeto y hace normalización segura
+export function imageForProduct(title) {
+  const raw =
+    title == null
+      ? ""
+      : typeof title === "string"
+      ? title
+      : (title.title ?? String(title));
 
-// normaliza: sin acentos/ñ y minúsculas
-function normalize(s = "") {
-  return s
+  const norm = raw
+    .toString()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/ñ/g, "n");
-}
+    .replace(/[^\w]+/g, " ")
+    .trim();
 
-export function imageForProduct(p) {
-  const t = normalize(p?.title || "");
-  // busca la primera clave contenida en el título
-  const key = Object.keys(map).find(k => t.includes(k)) || "coco";
-  return `/img/products/${map[key]}.png`;
+  const MAP = {
+    "jabon carbon activo": "carbon activo.png",
+    "jabon citrico amanecer": "citrico amanecer.png",
+    "jabon artesanal coco": "coco tropical.png",
+    "jabon menta alpina": "menta alpina.png",
+    "jabon lavanda serena": "lavanda serena.png",
+    "jabon avena y miel": "avena y miel caooba.png",
+    "jabon bosque fresco": "bosque fresco.png",
+    "rosa mosquena glow": "rosa mosquena glow.png",
+  };
+
+  const file = MAP[norm] || null;
+  return file ? `/img/products/${file}` : "/vite.svg";
 }
+export default { imageForProduct };
