@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getProduct } from "../services/products";
 import { addItem } from "../services/cart";
+import { imageForProduct } from "../assets/productImages";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -37,7 +38,12 @@ export default function ProductDetail() {
   return (
     <div style={{ padding: 24 }}>
       <p><Link to="/">← Volver</Link></p>
-      <h2>{prod.title}</h2>
+      <img
+        src={imageForProduct(prod)}
+        alt={`Senda Sud - ${prod.title}`}
+        style={{ width:"100%", maxWidth:560, height:320, objectFit:"cover", borderRadius:12, border:"1px solid #eee" }}
+      />
+      <h2 style={{ marginTop:12 }}>{prod.title}</h2>
       <p style={{ fontSize: 18 }}>Precio: ${prod.price}</p>
       <button onClick={addToCart}>Agregar al carrito</button>
       {msg && <p style={{ color: "seagreen" }}>{msg}</p>}

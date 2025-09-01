@@ -11,6 +11,7 @@ import ProductDetail from "./pages/ProductDetail";
 import { listProducts } from "./services/products";
 import { addItem } from "./services/cart";
 import { useAuthState } from "./hooks/useAuth";
+import { imageForProduct } from "./assets/productImages";
 
 function Home() {
   const { user } = useAuthState();
@@ -41,15 +42,30 @@ function Home() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h2>Catálogo</h2>
+      <h2 style={{marginTop:0}}>Catálogo — Senda Sud</h2>
       {msg && <p style={{ color: "seagreen" }}>{msg}</p>}
-      {products.map((p) => (
-        <div key={p.id} style={{ border: "1px solid #ddd", padding: 12, marginBottom: 8 }}>
-          <h3><Link to={`/products/${p.id}`}>{p.title}</Link></h3>
-          <p>${p.price}</p>
-          <button onClick={() => add(p.id)}>Añadir</button>
-        </div>
-      ))}
+
+      <div style={{
+        display:"grid",
+        gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
+        gap:16
+      }}>
+        {products.map((p) => (
+          <div key={p.id} style={{ border: "1px solid #eee", borderRadius:12, padding:12 }}>
+            <Link to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit" }}>
+              <img
+                src={imageForProduct(p)}
+                alt={`Senda Sud - ${p.title}`}
+                style={{ width:"100%", height:180, objectFit:"cover", borderRadius:10, border:"1px solid #f2f2f2" }}
+              />
+              <h3 style={{ margin:"8px 0 4px" }}>{p.title}</h3>
+            </Link>
+            <p style={{ margin:"0 0 8px", fontWeight:600 }}>${p.price}</p>
+            <button onClick={() => add(p.id)} style={{ width:"100%" }}>Añadir</button>
+          </div>
+        ))}
+      </div>
+
       {!products.length && <p>No hay productos todavía.</p>}
     </div>
   );
