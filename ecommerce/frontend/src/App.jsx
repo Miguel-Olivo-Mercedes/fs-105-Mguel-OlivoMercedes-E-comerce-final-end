@@ -77,14 +77,13 @@ function Home() {
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))", gap:16 }}>
         {featured.map((p) => (
           <div key={p.id} style={{ border: "1px solid #eee", borderRadius:12, padding:12 }}>
-            <Link to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit" }}>
+            <Link to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit", cursor:"pointer" }}>
               <img
                 src={imageForProduct(p)}
                 alt={`Senda Sud - ${p.title}`}
                 style={{ width:"100%", height:180, objectFit:"cover", borderRadius:10, border:"1px solid #f2f2f2" }}
               />
               <h3 style={{ margin:"8px 0 4px" }}>{p.title}</h3>
-              <div style={{color:"#888"}}>Ver detalle →</div>
             </Link>
           </div>
         ))}
