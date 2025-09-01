@@ -4,56 +4,73 @@ import { listProducts } from "../services/products";
 import { addItem } from "../services/cart";
 import { imageForProduct } from "../assets/productImages";
 
+const CONTAINER = { maxWidth: 1120, margin: "0 auto", padding: 24 };
+
 export default function Catalog() {
   const [products, setProducts] = useState([]);
-  const [msg, setMsg] = useState("");
 
   useEffect(() => {
     (async () => {
-      try {
-        const data = await listProducts();
-        setProducts(data);
-      } catch {
-        setMsg("No se pudo cargar el catálogo");
-      }
+      try { setProducts(await listProducts()); } catch {}
     })();
   }, []);
 
-  async function add(product_id) {
-    try {
-      await addItem(product_id, 1);
-      setMsg("Producto agregado al carrito");
-    } catch {
-      setMsg("Inicia sesión para agregar al carrito");
-    }
+  async function add(pid) {
+    try { await addItem(pid, 1); alert("Añadido al carrito"); } catch(e) { alert("Error al añadir"); }
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <div style={{display:"flex",alignItems:"center",gap:12}}>
-        <h2 style={{margin:0}}>Catálogo completo — Senda Sud</h2>
-        <Link to="/" style={{marginLeft:"auto"}}>← Volver al inicio</Link>
+    <div style={CONTAINER}>
+      {/* Título simple */}
+      <div style={{display:"flex", alignItems:"center", marginBottom: 12}}>
+        <h2 style={{margin:0}}>Catálogo</h2>
+        <Link to="/" style={{ marginLeft:"auto" }}>← Volver al inicio</Link>
       </div>
-      {msg && <p style={{ color: "seagreen" }}>{msg}</p>}
 
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))", gap:16 }}>
+      {/* 4 por fila, sin bordes blancos */}
+      <div style={{
+        display:"grid",
+        gridTemplateColumns:"repeat(4, 1fr)",
+        gap: 22
+      }}>
         {products.map((p) => (
-          <div key={p.id} style={{ border:"1px solid #eee", borderRadius:12, padding:12 }}>
+          <div key={p.id} style={{
+            borderRadius: 14,           // sin borde
+            padding: 12,
+            background: "transparent"   // armoniza con el fondo
+          }}>
             <Link to={`/products/${p.id}`} style={{ textDecoration:"none", color:"inherit" }}>
               <img
                 src={imageForProduct(p)}
-                alt={`Senda Sud - ${p.title}`}
-                style={{ width:"100%", height:180, objectFit:"cover", borderRadius:10, border:"1px solid #f2f2f2" }}
+                alt={p.title}
+                style={{
+                  width:"100%",
+                  height: 220,
+                  objectFit:"cover",
+                  borderRadius: 12,       // sin borde blanco
+                  display:"block"
+                }}
               />
-              <h3 style={{ margin:"8px 0 4px" }}>{p.title}</h3>
+              <h3 style={{ margin:"10px 0 4px" }}>{p.title}</h3>
             </Link>
-            <p style={{ margin:"0 0 8px", fontWeight:600 }}>${p.price}</p>
-            <button onClick={() => add(p.id)} style={{ width:"100%" }}>Añadir</button>
+            <div style={{ marginBottom: 10 }}>${p.price}</div>
+            <button
+              onClick={() => add(p.id)}
+              style={{
+                width:"100%", padding:"10px 12px",
+                borderRadius:10,
+                border:"1px solid #2d6a5a",
+                background:"#2d6a5a", color:"#fff",
+                cursor:"pointer"
+              }}
+            >
+              Añadir
+            </button>
           </div>
         ))}
       </div>
 
-      {!products.length && <p>No hay productos todavía.</p>}
+      {!products.length && <p>No hay productos.</p>}
     </div>
   );
 }
